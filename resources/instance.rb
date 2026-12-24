@@ -4,6 +4,7 @@ provides :mongodb_instance
 unified_mode true
 
 use '_partial/_instance'
+use '_partial/_service_options'
 
 property :install, [true, false], default: true
 property :service_actions, Array, default: [:enable, :start]
@@ -44,6 +45,11 @@ action :create do
     config_path effective_config_path
     user new_resource.user
     group new_resource.group
+    binary_path new_resource.binary_path if new_resource.binary_path
+    environment_file new_resource.environment_file if new_resource.environment_file
+    restart_policy new_resource.restart_policy
+    restart_delay new_resource.restart_delay if new_resource.restart_delay
+    stop_timeout new_resource.stop_timeout if new_resource.stop_timeout
     service_actions new_resource.service_actions
     action :create
   end
