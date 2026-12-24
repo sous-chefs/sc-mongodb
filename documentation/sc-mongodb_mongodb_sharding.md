@@ -21,7 +21,7 @@ Configures MongoDB config server, shard, or mongos roles.
 | `package_version`     | String, nil   | `nil`                     | Exact package version.                  |
 | `config`              | Hash          | `{}`                      | MongoDB config overrides.               |
 | `port`                | Integer       | `27017`                   | Listen port.                            |
-| `bind_ip`             | String        | `'0.0.0.0'`               | Bind address.                           |
+| `bind_ip`             | String        | `'127.0.0.1'`             | Bind address.                           |
 | `replicaset_name`     | String, nil   | `nil`                     | Replicaset name for shard role.         |
 | `configservers`       | Array         | `[]`                      | Config server node hashes for `mongos`. |
 | `shards`              | Array         | `[]`                      | Shard strings for `addShard`.           |

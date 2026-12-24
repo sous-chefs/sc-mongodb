@@ -11,6 +11,8 @@ property :replicaset_name, [String, nil]
 property :replicaset, [true, false], default: false
 property :shard, [true, false], default: false
 property :configservers, Array, default: []
+property :log_path, String
+property :key_file_path, String
 property :data_path, [String, nil]
 property :key_file_content, [String, nil], sensitive: true
 
@@ -35,7 +37,9 @@ action :create do
     key_file_content new_resource.key_file_content
     user new_resource.user
     group new_resource.group
-    root_group new_resource.root_group
+    root_group new_resource.root_group if new_resource.root_group
+    log_path new_resource.log_path if new_resource.log_path
+    key_file_path new_resource.key_file_path if new_resource.key_file_path
     action :create
   end
 
@@ -58,7 +62,9 @@ action :delete do
     mongodb_type service_type
     config_path effective_config_path
     data_path new_resource.data_path
+    config new_resource.config
     key_file_content new_resource.key_file_content
+    key_file_path new_resource.key_file_path if new_resource.key_file_path
     action :delete
   end
 

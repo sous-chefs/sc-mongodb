@@ -6,7 +6,8 @@ control 'sc-mongodb-default-01' do
 
   describe file('/etc/mongod.conf') do
     it { should exist }
-    its('content') { should match(/bindIp: 0\.0\.0\.0/) }
+    its('mode') { should cmp '0640' }
+    its('content') { should match(/bindIp: 127\.0\.0\.1/) }
     its('content') { should match(%r{dbPath: "?/var/lib/(mongo|mongodb)"?}) }
   end
 
