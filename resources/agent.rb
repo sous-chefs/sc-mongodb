@@ -1,44 +1,59 @@
 # frozen_string_literal: true
 
+require 'uri'
+
 provides :mongodb_agent
 unified_mode true
 
 property :type, String, name_property: true, equal_to: %w(automation backup monitoring)
 property :api_key, [String, nil], sensitive: true
-property :config, Hash, default: {}
+property :config, Hash, default: {}, sensitive: true
 property :group, [String, nil]
-property :package_url, [String, nil]
+property :package_url, [String, nil], sensitive: true
+property :package_checksum, String, regex: /\A[0-9a-fA-F]{64}\z/
+property :manage_package, [true, false], default: true
 property :service_actions, Array, default: [:enable, :start]
 property :user, [String, nil]
 
 default_action :create
 
 action :create do
-  Chef::Log.warn 'Found empty MongoDB agent api_key property' if new_resource.api_key.nil?
+  settings = agent_config
+  Chef::Log.warn 'Found empty MongoDB agent api_key property' if settings['mmsApiKey'].to_s.empty?
 
-  filename = agent_package_url.split('/').last
-  full_file_path = ::File.join(Chef::Config[:file_cache_path], filename)
+  if new_resource.manage_package
+    full_file_path = agent_package_path
 
-  remote_file full_file_path do
-    source agent_package_url
-  end
-
-  package 'logrotate'
-
-  if platform_family?('debian')
-    dpkg_package agent_package_name do
-      source full_file_path
-      action :install
+    directory ::File.dirname(full_file_path) do
+      owner 'root'
+      group 'root'
+      mode '0700'
     end
-  elsif platform_family?('rhel', 'fedora', 'amazon')
-    rpm_package agent_package_name do
-      source full_file_path
-      action :install
+
+    remote_file full_file_path do
+      source agent_package_url
+      checksum new_resource.package_checksum.downcase if new_resource.package_checksum
+      sensitive true
+      backup false
     end
-  else
-    package agent_package_name do
-      source full_file_path
-      action :install
+
+    package 'logrotate'
+
+    if platform_family?('debian')
+      dpkg_package agent_package_name do
+        source full_file_path
+        action :install
+      end
+    elsif platform_family?('rhel', 'fedora', 'amazon')
+      rpm_package agent_package_name do
+        source full_file_path
+        action :install
+      end
+    else
+      package agent_package_name do
+        source full_file_path
+        action :install
+      end
     end
   end
 
@@ -73,7 +88,8 @@ action :create do
     group agent_group
     mode '0600'
     sensitive true
-    variables(config: agent_config)
+    backup false
+    variables(config: settings)
     if new_resource.service_actions.include?(:start)
       notifies :restart, "systemd_unit[#{agent_package_name}.service]", :delayed if agent_systemd_unit?
       notifies :restart, "service[#{agent_package_name}]", :delayed unless agent_systemd_unit?
@@ -93,6 +109,8 @@ action :create do
 end
 
 action :delete do
+  full_file_path = agent_package_path if new_resource.manage_package
+
   systemd_unit "#{agent_package_name}.service" do
     action [:stop, :disable, :delete]
     only_if { agent_systemd_unit? }
@@ -103,16 +121,21 @@ action :delete do
     not_if { agent_systemd_unit? }
   end
 
-  package agent_package_name do
-    action :remove
-  end
-
   file "/etc/mongodb-mms/#{new_resource.type}-agent.config" do
+    sensitive true
+    backup false
     action :delete
   end
 
-  file ::File.join(Chef::Config[:file_cache_path], agent_package_url.split('/').last) do
-    action :delete
+  if new_resource.manage_package
+    package agent_package_name do
+      action :remove
+    end
+
+    file full_file_path do
+      backup false
+      action :delete
+    end
   end
 end
 
@@ -131,12 +154,31 @@ action_class do
     new_resource.package_url || mongodb_agent_package_url(new_resource.type)
   end
 
+  def agent_package_path
+    path = ::URI.parse(agent_package_url).path.to_s
+    filename = path.split('/').last
+    unless filename && !path.end_with?('/') && filename.match?(/\A[\w][\w.+-]*\z/)
+      raise ArgumentError, 'Expected an agent package URL ending in a filename'
+    end
+
+    ::File.join(Chef::Config[:file_cache_path], agent_package_name, filename)
+  rescue ::URI::InvalidURIError
+    raise ArgumentError, 'Invalid agent package URL', cause: nil
+  end
+
   def agent_package_name
     "mongodb-mms-#{new_resource.type}-agent"
   end
 
   def agent_config
-    mongodb_agent_config(new_resource.type, new_resource.api_key).merge(new_resource.config)
+    overrides = new_resource.config.transform_keys(&:to_s)
+    settings = mongodb_agent_config(new_resource.type, new_resource.api_key).merge(overrides)
+    settings.each do |key, value|
+      if key.empty? || key.match?(/[=\r\n]/) || value.to_s.match?(/[\r\n]/)
+        raise ArgumentError, 'Expected a single-line MongoDB agent setting'
+      end
+    end
+    settings
   end
 
   def agent_systemd_unit?
