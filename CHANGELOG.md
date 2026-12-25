@@ -3,6 +3,23 @@
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [7.0.0](https://github.com/sous-chefs/sc-mongodb/compare/v6.0.0...v7.0.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* Set bind_ip explicitly for remote clients and cluster peers. Ensure the service can read the configured group. Retire data separately after confirming backups. See migration.md.
+
+### Features
+
+* configure MongoDB executables and systemd recovery settings ([#353](https://github.com/sous-chefs/sc-mongodb/issues/353)) ([1b570fa](https://github.com/sous-chefs/sc-mongodb/commit/1b570faf374d2c36d8c60520633166f0da3aeacc))
+* verify MongoDB agent packages and protect agent settings ([#352](https://github.com/sous-chefs/sc-mongodb/issues/352)) ([441d0b6](https://github.com/sous-chefs/sc-mongodb/commit/441d0b60797fdc354d2d5b151001b5bc775325d8))
+
+
+### Bug Fixes
+
+* limit MongoDB exposure and retain data on removal ([#354](https://github.com/sous-chefs/sc-mongodb/issues/354)) ([9ac56e9](https://github.com/sous-chefs/sc-mongodb/commit/9ac56e995afa9c17163f8fe7b121a603c4504a50))
+
 ## [6.0.0](https://github.com/sous-chefs/sc-mongodb/compare/v5.1.26...v6.0.0) (2026-04-30)
 
 
