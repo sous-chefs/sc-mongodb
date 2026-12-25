@@ -3,6 +3,8 @@
 provides :mongodb_service
 unified_mode true
 
+use '_partial/_service_options'
+
 property :service_name, String, name_property: true
 property :mongodb_type, String, equal_to: %w(mongod mongos), default: 'mongod'
 property :config_path, [String, nil]
@@ -27,11 +29,14 @@ action :create do
       Service: {
         User: effective_user,
         Group: effective_group,
-        ExecStart: "/usr/bin/#{new_resource.mongodb_type} --config #{effective_config_path}",
-        Restart: 'on-failure',
+        ExecStart: "#{effective_binary_path} --config #{effective_config_path}",
+        EnvironmentFile: new_resource.environment_file,
+        RestartSec: new_resource.restart_delay,
+        TimeoutStopSec: new_resource.stop_timeout,
+        Restart: new_resource.restart_policy,
         LimitNOFILE: new_resource.limit_nofile,
         LimitNPROC: new_resource.limit_nproc,
-      },
+      }.compact,
       Install: {
         WantedBy: 'multi-user.target',
       }
@@ -71,6 +76,10 @@ end
 
 action_class do
   include ScMongoDB::Helpers::Defaults
+
+  def effective_binary_path
+    new_resource.binary_path || "/usr/bin/#{new_resource.mongodb_type}"
+  end
 
   def effective_user
     new_resource.user || mongodb_user

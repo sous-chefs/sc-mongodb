@@ -2,6 +2,8 @@
 
 High-level resource that installs, configures, and starts one MongoDB instance.
 
+The [service options](sc-mongodb_mongodb_service.md#service-options) also apply to this resource.
+
 ## Actions
 
 | Action    | Description                                                      |
