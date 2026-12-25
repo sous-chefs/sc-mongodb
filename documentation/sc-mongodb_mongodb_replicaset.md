@@ -20,7 +20,7 @@ Configures a MongoDB instance for replicaset use and can initialize the set.
 | `package_version` | String, nil   | `nil`                     | Exact package version.                 |
 | `config`          | Hash          | `{}`                      | MongoDB config overrides.              |
 | `port`            | Integer       | `27017`                   | Listen port.                           |
-| `bind_ip`         | String        | `'0.0.0.0'`               | Bind address.                          |
+| `bind_ip`         | String        | `'127.0.0.1'`             | Bind address.                          |
 | `ruby_gems`       | Hash          | `{ 'mongo' => '~> 2.0' }` | Gems needed for initialization.        |
 
 ## Example

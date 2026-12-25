@@ -3,6 +3,14 @@
 This release is a breaking full custom resource migration. The cookbook no longer
 provides public recipes, attributes, or the legacy `mongodb_instance` definition.
 
+## Safer instance defaults
+
+MongoDB now listens on 127.0.0.1 by default. Before upgrading remote clients, replica sets or sharded clusters, set `bind_ip` explicitly to the required private interfaces and include loopback for local clients. Explicit `net.bindIp` in the configuration still takes precedence.
+
+Configuration files now use mode 0640 and the daemon group. If you set `root_group`, ensure that the service account belongs to that group. Chef suppresses file diffs and backups. Existing backups remain untouched.
+
+Deleting an instance retains the database directory and keys supplied only by path. Remove data separately after checking backups and other instances. For a managed key, supply `key_file_content` and either `key_file_path` or `security.keyFile` on creation and deletion.
+
 ## What Changed
 
 * `recipes/` was removed. Use resources from a wrapper cookbook or policy recipe.

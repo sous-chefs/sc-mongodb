@@ -11,7 +11,7 @@ property :version, [String, Float], default: '8.0'
 property :package_version, [String, nil]
 property :config, Hash, default: {}
 property :port, Integer, default: 27_017
-property :bind_ip, String, default: '0.0.0.0'
+property :bind_ip, String, default: '127.0.0.1'
 property :replicaset_name, [String, nil]
 property :configservers, Array, default: []
 property :shards, Array, default: []

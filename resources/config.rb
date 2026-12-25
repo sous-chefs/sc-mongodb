@@ -13,13 +13,28 @@ property :key_file_path, [String, nil]
 default_action :create
 
 action :create do
-  directory ::File.dirname(effective_log_path) do
-    owner effective_user
-    group effective_group
-    mode '0755'
-    recursive true
-    action :create
-    not_if { effective_log_path.nil? || effective_log_path.empty? }
+  if new_resource.key_file_content && effective_key_file_path.to_s.empty?
+    raise ArgumentError, 'Set key_file_path or security.keyFile when supplying key_file_content'
+  end
+
+  if effective_config.dig('systemLog', 'destination') == 'file' && !effective_log_path.empty?
+    log_dir = ::File.dirname(effective_log_path)
+    directory log_dir do
+      owner effective_user
+      group effective_group
+      mode '0755'
+      recursive true
+      not_if { ::File.directory?(log_dir) }
+    end
+
+    file effective_log_path do
+      owner effective_user
+      group effective_group
+      mode '0640'
+      backup false
+      action :create_if_missing
+      not_if { ::File.symlink?(effective_log_path) }
+    end
   end
 
   directory effective_data_path do
@@ -34,8 +49,10 @@ action :create do
   file effective_config_path do
     content lazy { ScMongoDB::Helpers::Config.to_yaml_options(effective_config) }
     owner 'root'
-    group new_resource.root_group
-    mode '0644'
+    group new_resource.root_group || effective_group
+    mode '0640'
+    sensitive true
+    backup false
     action :create
   end
 
@@ -54,19 +71,17 @@ end
 
 action :delete do
   file effective_config_path do
+    sensitive true
+    backup false
     action :delete
   end
 
-  if effective_key_file_path
+  if new_resource.key_file_content && !effective_key_file_path.to_s.empty?
     file effective_key_file_path do
+      sensitive true
+      backup false
       action :delete
     end
-  end
-
-  directory effective_data_path do
-    recursive true
-    action :delete
-    not_if { new_resource.mongodb_type == 'mongos' || effective_data_path.nil? }
   end
 end
 
@@ -75,6 +90,7 @@ action_class do
 
   def effective_config
     config = mongodb_deep_merge(mongodb_default_config(service_binary, new_resource.port, new_resource.bind_ip), new_resource.config)
+    config['systemLog']['path'] = new_resource.log_path if new_resource.log_path
     config['storage'] ||= {}
     config['storage']['dbPath'] = effective_data_path if service_binary == 'mongod' && effective_data_path
     config['security'] ||= {}

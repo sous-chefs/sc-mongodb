@@ -22,7 +22,7 @@ The [service options](sc-mongodb_mongodb_service.md#service-options) also apply 
 | `package_name`     | String        | `'mongodb-org'`     | Package name.                          |
 | `config`           | Hash          | `{}`                | MongoDB config overrides.              |
 | `port`             | Integer       | `27017`             | Listen port.                           |
-| `bind_ip`          | String        | `'0.0.0.0'`         | Bind address.                          |
+| `bind_ip`          | String        | `'127.0.0.1'`       | Bind address.                          |
 | `config_path`      | String, nil   | type default        | Config file path.                      |
 | `user`             | String, nil   | platform default    | Service/data user.                     |
 | `group`            | String, nil   | platform default    | Service/data group.                    |
@@ -34,6 +34,10 @@ The [service options](sc-mongodb_mongodb_service.md#service-options) also apply 
 | `configservers`    | Array         | `[]`                | Config server nodes for `mongos`.      |
 | `data_path`        | String, nil   | platform default    | Data directory.                        |
 | `key_file_content` | String, nil   | `nil`               | Sensitive key file content.            |
+
+## Files
+
+Use `log_path` to override the configured log file. Use `key_file_path` to reference an external key or supply `key_file_content` as well to manage it. Deleting an instance leaves externally managed keys and the database directory intact.
 
 ## Example
 
